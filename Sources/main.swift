@@ -297,10 +297,9 @@ private final class RedSpeakerOverlayView: NSView {
         NSColor.clear.setFill()
         dirtyRect.fill()
 
-        let accentColor = NSColor(srgbRed: 0xA0 / 255.0, green: 0x10 / 255.0, blue: 0x10 / 255.0, alpha: 1.0)
         let variableValue = Double(min(max(volume, 0), 1))
         let symbolConfig = NSImage.SymbolConfiguration(pointSize: symbolPointSize, weight: .medium)
-            .applying(NSImage.SymbolConfiguration(hierarchicalColor: accentColor))
+            .applying(NSImage.SymbolConfiguration(hierarchicalColor: .controlAccentColor))
 
         guard let image = NSImage(
             systemSymbolName: "speaker.wave.3.fill",
@@ -356,6 +355,12 @@ private final class OverlayWindowController {
             name: NSApplication.didChangeScreenParametersNotification,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(systemColorsDidChange),
+            name: NSColor.systemColorsDidChangeNotification,
+            object: nil
+        )
     }
 
     deinit {
@@ -376,6 +381,10 @@ private final class OverlayWindowController {
 
     @objc private func screenParametersDidChange() {
         reposition()
+    }
+
+    @objc private func systemColorsDidChange() {
+        overlayView.needsDisplay = true
     }
 
     private func reposition() {
