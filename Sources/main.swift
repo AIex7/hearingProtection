@@ -262,17 +262,9 @@ private final class VolumeMonitor {
     }
 }
 
-// MARK: - Click-Through Red Speaker Overlay
+// MARK: - Click-Through Accent Pill Overlay
 
-private final class RedSpeakerOverlayView: NSView {
-    var volume: Float = 0 {
-        didSet {
-            if oldValue != volume {
-                needsDisplay = true
-            }
-        }
-    }
-
+private final class AccentPillOverlayView: NSView {
     var subpixelOffset: NSPoint = .zero {
         didSet {
             if oldValue != subpixelOffset {
@@ -280,8 +272,6 @@ private final class RedSpeakerOverlayView: NSView {
             }
         }
     }
-
-    private let symbolPointSize: CGFloat = 13.5
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -297,33 +287,19 @@ private final class RedSpeakerOverlayView: NSView {
         NSColor.clear.setFill()
         dirtyRect.fill()
 
-        let variableValue = Double(min(max(volume, 0), 1))
-        let symbolConfig = NSImage.SymbolConfiguration(pointSize: symbolPointSize, weight: .medium)
-            .applying(NSImage.SymbolConfiguration(hierarchicalColor: .controlAccentColor))
-
-        guard let image = NSImage(
-            systemSymbolName: "speaker.wave.3.fill",
-            variableValue: variableValue,
-            accessibilityDescription: nil
-        )?.withSymbolConfiguration(symbolConfig) else {
-            return
-        }
-
-        let imageSize = image.size
-        let drawRect = NSRect(
-            x: (bounds.width - imageSize.width) / 2 + subpixelOffset.x,
-            y: (bounds.height - imageSize.height) / 2 + subpixelOffset.y,
-            width: imageSize.width,
-            height: imageSize.height
-        )
-        image.draw(in: drawRect, from: .zero, operation: .sourceOver, fraction: 1.0)
+        let pillRect = bounds
+            .insetBy(dx: 1, dy: 1)
+            .offsetBy(dx: subpixelOffset.x, dy: subpixelOffset.y)
+        let path = NSBezierPath(roundedRect: pillRect, xRadius: 6, yRadius: 6)
+        NSColor.controlAccentColor.withAlphaComponent(0.22).setFill()
+        path.fill()
     }
 }
 
 private final class OverlayWindowController {
     private let config: Config
     private let window: NSWindow
-    private let overlayView: RedSpeakerOverlayView
+    private let overlayView: AccentPillOverlayView
 
     init(config: Config) {
         self.config = config
@@ -343,7 +319,7 @@ private final class OverlayWindowController {
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         window.isReleasedWhenClosed = false
 
-        let view = RedSpeakerOverlayView(frame: NSRect(origin: .zero, size: layout.frame.size))
+        let view = AccentPillOverlayView(frame: NSRect(origin: .zero, size: layout.frame.size))
         view.subpixelOffset = layout.offset
         window.contentView = view
         self.overlayView = view
@@ -367,8 +343,7 @@ private final class OverlayWindowController {
         NotificationCenter.default.removeObserver(self)
     }
 
-    func update(visible: Bool, volume: Float) {
-        overlayView.volume = volume
+    func update(visible: Bool) {
         if visible {
             reposition()
             if !window.isVisible {
@@ -430,7 +405,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             } else {
                 shouldShow = false
             }
-            self.overlayController?.update(visible: shouldShow, volume: volume ?? 0)
+            self.overlayController?.update(visible: shouldShow)
         }
         volumeMonitor = monitor
         monitor.start()
